@@ -1,5 +1,6 @@
 // Vercel serverless function: POST /api/apply
-// Receives a creator application ("Promote our tweaks") and emails it to you through Resend.
+// Receives a creator application ("Promote our tweaks"), saves it to your database (so the Creators tab in the
+// admin panel can list it) and emails it to you through Resend.
 // Your inbox address is never in the website files. It only lives in the Vercel variable APPLY_TO.
 //
 // Env vars (Vercel -> Settings -> Environment Variables):
@@ -7,6 +8,9 @@
 //                                Leave it unset and this endpoint answers "closed" (nothing is sent).
 //   RESEND_API_KEY   (required)  the same Resend key api/subscribe.js already uses
 //   FROM_EMAIL       (optional)  default: DROB TWEAKS <hello@drobtweaks.com> (must be a sender Resend has verified)
+//   FIREBASE_SECRET  (needed to SAVE applications) the database secret, same variable api/launcher.js uses.
+//                    Without it the application is only emailed, as before.
+//   FIREBASE_URL     (optional)  default: https://drobtweaks-default-rtdb.firebaseio.com
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TIKTOK_RE = /^[A-Za-z0-9._]{2,24}$/;
@@ -71,6 +75,44 @@ function buildEmail(a) {
   return { html, text };
 }
 
+// Saves the application under promo_apps/<id> with the database secret (the database is closed to everyone else).
+// Best effort: a database problem must never lose the application, the email still goes out.
+async function save(a) {
+  const secret = process.env.FIREBASE_SECRET;
+  if (!secret) return false;
+  const base = (process.env.FIREBASE_URL || 'https://drobtweaks-default-rtdb.firebaseio.com').replace(/\/$/, '');
+  const id = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  const rec = { ...a, created: new Date().toISOString(), status: 'new', note: '' };
+  try {
+    const r = await fetch(`${base}/promo_apps/${id}.json?auth=${encodeURIComponent(secret)}`, {
+      method: 'PUT', body: JSON.stringify(rec), signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) { console.error('save failed', r.status); return false; }
+    return true;
+  } catch (e) { console.error('save error', e && e.name); return false; }
+}
+
+async function mail(a, to, key) {
+  const { html, text } = buildEmail(a);
+  const from = process.env.FROM_EMAIL || 'DROB TWEAKS <hello@drobtweaks.com>';
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from,
+        to,
+        reply_to: a.email,
+        subject: `Creator application: @${a.tiktok} (${a.followers} followers)`,
+        html,
+        text,
+      }),
+    });
+    if (!r.ok) { console.error('resend send failed', r.status, await r.text()); return false; }
+    return true;
+  } catch (e) { console.error('resend error', e); return false; }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -115,34 +157,13 @@ module.exports = async (req, res) => {
   if (!TIKTOK_RE.test(a.tiktok)) return bad('tiktok');
   if (!RANGES.includes(a.followers)) return bad('followers');
   if (!RANGES.includes(a.views)) return bad('views');
-  if (a.best && !/^https?:\/\/\S+$/i.test(a.best)) return bad('best');
+  if (a.best && !/^https?:\/\/[^\s"'<>]+$/i.test(a.best)) return bad('best');
   if (!NICHES.includes(a.niche)) return bad('niche');
   if (!USED.includes(a.used)) return bad('used');
   if (a.plan.length < 40) return bad('plan');
 
-  const { html, text } = buildEmail(a);
-  const from = process.env.FROM_EMAIL || 'DROB TWEAKS <hello@drobtweaks.com>';
-
-  try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from,
-        to,
-        reply_to: a.email,
-        subject: `Creator application: @${a.tiktok} (${a.followers} followers)`,
-        html,
-        text,
-      }),
-    });
-    if (!r.ok) {
-      console.error('resend send failed', r.status, await r.text());
-      return res.status(502).json({ ok: false, error: 'send_failed' });
-    }
-  } catch (e) {
-    console.error('resend error', e);
-    return res.status(502).json({ ok: false, error: 'send_failed' });
-  }
+  // the application counts as received when it was saved OR emailed (both failing is the only error)
+  const [saved, sent] = await Promise.all([save(a), mail(a, to, key)]);
+  if (!saved && !sent) return res.status(502).json({ ok: false, error: 'send_failed' });
   return res.status(200).json({ ok: true });
 };
