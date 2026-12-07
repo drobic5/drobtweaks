@@ -116,22 +116,23 @@ async function verify(key, pc, bind) {
 // A short-lived link to one zip in the private repo. The token never leaves this function.
 async function downloadLink(app, version) {
   const repo = process.env.GITHUB_REPO, token = process.env.GITHUB_TOKEN;
-  if (!repo || !token || !PRODUCTS[app] || !VERSION_RE.test(String(version))) return { ok: false, reason: 'unavailable' };
+  if (!repo || !token) return { ok: false, reason: 'unavailable', detail: `server is missing ${[!repo && 'GITHUB_REPO', !token && 'GITHUB_TOKEN'].filter(Boolean).join(' and ')}` };
+  if (!PRODUCTS[app] || !VERSION_RE.test(String(version))) return { ok: false, reason: 'unavailable', detail: `bad app or version (${app} ${version})` };
   const api = (process.env.GITHUB_API || 'https://api.github.com').replace(/\/$/, '');
   const tag = process.env.GITHUB_TAG || 'apps';
   const head = { Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'drob-launcher-api' };
   try {
     const rel = await timed(`${api}/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers: { ...head, Accept: 'application/vnd.github+json' } });
-    if (rel.status !== 200) return { ok: false, reason: 'unavailable' };
+    if (rel.status !== 200) return { ok: false, reason: 'unavailable', detail: `GitHub answered ${rel.status} for release "${tag}" in ${repo}` };
     const name = `${PRODUCTS[app].asset}-${version}.zip`;
     const asset = ((await rel.json()).assets || []).find((a) => a.name === name);
-    if (!asset) return { ok: false, reason: 'unavailable' };
+    if (!asset) return { ok: false, reason: 'unavailable', detail: `${name} is not attached to release "${tag}"` };
     const a = await timed(`${api}/repos/${repo}/releases/assets/${asset.id}`, { headers: { ...head, Accept: 'application/octet-stream' }, redirect: 'manual' });
     const loc = a.headers.get('location');
     if (a.status >= 300 && a.status < 400 && loc) return { ok: true, url: loc };
     try { await a.body?.cancel(); } catch (e) { /* ignore */ }
-    return { ok: false, reason: 'unavailable' };
-  } catch (e) { return { ok: false, reason: 'network' }; }
+    return { ok: false, reason: 'unavailable', detail: `GitHub answered ${a.status} for the file ${name}` };
+  } catch (e) { return { ok: false, reason: 'network', detail: `could not reach GitHub (${e && e.name})` }; }
 }
 
 // best-effort limiter (each serverless instance keeps its own count)
@@ -162,7 +163,7 @@ async function handler(req, res) {
   const app = String(b.app || '');
   if (!PRODUCTS[app] || !(v.owner || v.app === app)) return res.status(200).json({ ok: false, reason: 'invalid', app: v.app, owner: v.owner });
   const d = await downloadLink(app, b.version);
-  if (!d.ok) return res.status(200).json({ ok: false, reason: d.reason, app: v.app, owner: v.owner });
+  if (!d.ok) return res.status(200).json({ ok: false, reason: d.reason, app: v.app, owner: v.owner, ...(v.owner && d.detail ? { detail: d.detail } : {}) });   // the reason is shown to owner keys only
   return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, url: d.url });
 }
 
