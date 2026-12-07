@@ -5,29 +5,29 @@
   },
   "apps": {
     "tweaks": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "size_mb": 17.2,
-      "sha256": "196ee977879ce653219c0bec2fadce28c28d2f27712f16c37996888f3e36f62a"
+      "sha256": "eea18b08efe1af884d91ecebf3cee8184e9eb3ed85cd4487c1b6173d85060808"
     },
     "tool": {
-      "version": "3.3.0",
+      "version": "3.4.0",
       "size_mb": 17.1,
-      "sha256": "c11f753db407e10e376c136fc8e2efbb140df7c8caab391bef5387190fda593e"
+      "sha256": "99dc145f38002e6e9333e1c5763964c923c9efa13b2534b21a4746cf48110444"
     },
     "zd": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "size_mb": 12.8,
-      "sha256": "1ab2d69ffdea585afb098b8d2cdd2025ef4a86604709d0a00350783efb1d85ba"
+      "sha256": "74bc45c518352275e2285cc4dd09c72c1f596dda83f1c77b3c05ba6a90c3a686"
     },
     "debloat": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "size_mb": 12.8,
-      "sha256": "c983dd5d81e7b9a3cb77baf72efc0a510625f3ef03a5fbc25bb273654fe5b14d"
+      "sha256": "89e21a5df31fec20c13103b9b16613bdda23d227e254f89a8e487450decdabd7"
     },
     "reg": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "size_mb": 12.8,
-      "sha256": "315ed594cd3164047eaa3b3334673896d1f8fc5f3d3e75f9277b046a3b17fed3"
+      "sha256": "b18685b2fcf2c24b5e417a2b10b1f4ed2d347e48113b02fd8c59b2e8a6913fa5"
     },
     "trial": {
       "version": "1.0.0",
