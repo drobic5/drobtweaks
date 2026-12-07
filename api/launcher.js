@@ -4,11 +4,14 @@
 //   - a download link is only handed out after the license key is checked, and it expires within minutes,
 //   - the key is locked to the first PC that uses it (the same "hwid" rule the apps use).
 //
-// Body (JSON): { action: "activate" | "check" | "download", key, pc, app?, version? }
+// Body (JSON): { action: "activate" | "check" | "download" | "login" | "session", key, pc, app?, version? }
 //   activate  checks the key and locks it to this PC the first time
 //   check     checks the key quietly, never writes (used when the launcher starts)
 //   download  same checks, then returns { ok: true, url } for app + version (needs app and version)
-// Answer (JSON): { ok, reason, app, owner, url? }.  reason: invalid | banned | expired | other_pc | unavailable | network
+//   login     used by the APPS when you type your key: same checks, needs app, locks the PC, counts the login,
+//             marks a one-time key as used, returns { name }
+//   session   used by the APPS every 30 s while they run: same checks, needs app, never writes
+// Answer (JSON): { ok, reason, app, owner, url?, name? }.  reason: invalid | banned | expired | other_pc | used | unavailable | network
 //
 // Env vars (Vercel -> Settings -> Environment Variables):
 //   GITHUB_TOKEN     (required for downloads) fine-grained token, ONLY the releases repo, "Contents: Read-only"
@@ -71,7 +74,7 @@ async function timed(url, opts = {}, ms = 8000) {
 }
 
 // Returns { ok, reason, app, owner }. Writes the PC lock only when bind is true.
-async function verify(key, pc, bind) {
+async function verify(key, pc, bind, want) {
   const k = normalize(key);
   if (!k || !/^[a-f0-9]{32}$/.test(String(pc || ''))) return { ok: false, reason: 'invalid' };
   const flat = k.replace(/-/g, '');
@@ -96,13 +99,14 @@ async function verify(key, pc, bind) {
     const prod = String(rec.product || '').toLowerCase();
     if (PRODUCTS[prod]) app = prod;
   }
+  if (want && !owner && app !== want) return { ok: false, reason: 'invalid', app, owner };   // a ZD key never opens another app, and never gets its PC locked by trying
   if (rec.banned) return { ok: false, reason: 'banned' };
   if (rec.expires) {
     const t = Date.parse(rec.expires);
     if (Number.isNaN(t)) return { ok: false, reason: 'invalid' };
     if (Date.now() > t) return { ok: false, reason: 'expired' };
   }
-  if (owner) return { ok: true, app: 'owner', owner: true };   // owner key: any PC, never locked
+  if (owner) return { ok: true, app: 'owner', owner: true, rec, url };   // owner key: any PC, never locked
   const bound = String(rec.hwid || '');
   if (bound && bound !== pc) return { ok: false, reason: 'other_pc' };
   if (!bound && bind) {
@@ -111,7 +115,24 @@ async function verify(key, pc, bind) {
       if (!r.ok) return { ok: false, reason: 'network' };   // never unlock without having written the lock
     } catch (e) { return { ok: false, reason: 'network' }; }
   }
-  return { ok: true, app, owner: false };
+  return { ok: true, app, owner: false, rec, url };
+}
+
+// What an app shows after you log in. Stock keys made for Sell.app carry the name "sellapp", which is not a person.
+function displayName(rec) {
+  const n = String((rec && (rec.username || rec.name || rec.buyer)) || '').trim();
+  return n.toLowerCase() === 'sellapp' ? '' : n.slice(0, 60);
+}
+
+// The bookkeeping the apps used to write into the database themselves (they no longer can).
+async function recordLogin(v) {
+  const rec = v.rec || {};
+  if (v.owner) return { ok: true };
+  if (rec.one_time && rec.used) return { ok: false, reason: 'used' };
+  const upd = { last_seen: new Date().toISOString(), use_count: (Number(rec.use_count) || 0) + 1 };
+  if (rec.one_time) upd.used = true;
+  try { await timed(v.url, { method: 'PATCH', body: JSON.stringify(upd) }); } catch (e) { /* a valid key stays valid if the counter could not be written */ }
+  return { ok: true };
 }
 
 // A short-lived link to one zip in the private repo. The token never leaves this function.
@@ -155,10 +176,19 @@ async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }
   if (!b || typeof b !== 'object') return res.status(400).json({ ok: false, reason: 'invalid' });
   const action = String(b.action || '');
-  if (!['activate', 'check', 'download'].includes(action)) return res.status(400).json({ ok: false, reason: 'invalid' });
+  if (!['activate', 'check', 'download', 'login', 'session'].includes(action)) return res.status(400).json({ ok: false, reason: 'invalid' });
 
-  const v = await verify(b.key, b.pc, action !== 'check');
+  const forApp = action === 'login' || action === 'session';
+  const want = forApp ? String(b.app || '') : '';
+  if (forApp && !PRODUCTS[want]) return res.status(200).json({ ok: false, reason: 'invalid', app: null, owner: false });
+  const v = await verify(b.key, b.pc, action !== 'check' && action !== 'session', want);
   if (!v.ok) return res.status(200).json({ ok: false, reason: v.reason, app: null, owner: false });
+  if (forApp) {
+    if (action === 'session') return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner });
+    const l = await recordLogin(v);
+    if (!l.ok) return res.status(200).json({ ok: false, reason: l.reason, app: v.app, owner: v.owner });
+    return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, name: displayName(v.rec) });
+  }
   if (action !== 'download') return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner });
 
   const app = String(b.app || '');
