@@ -88,7 +88,8 @@ async function verify(key, pc, bind) {
   } catch (e) { return { ok: false, reason: 'network' }; }
   if (!rec || typeof rec !== 'object' || rec.error) return { ok: false, reason: 'invalid' };
   if (process.env.KEY_SECRET) {                            // refuse records that were typed into the database by hand
-    if (!m || !rec.username || derive(rec.username, m.prefix, m.salt) !== k) return { ok: false, reason: 'invalid' };
+    const seed = String(rec.seed || rec.username || '');   // sell.app stock keys keep the name they were made from in "seed"
+    if (!m || !seed || derive(seed, m.prefix, m.salt) !== k) return { ok: false, reason: 'invalid' };
   }
   const owner = app === 'owner';
   if (!owner) {
@@ -123,7 +124,7 @@ async function downloadLink(app, version) {
   const head = { Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'drob-launcher-api' };
   try {
     const rel = await timed(`${api}/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers: { ...head, Accept: 'application/vnd.github+json' } });
-    if (rel.status !== 200) return { ok: false, reason: 'unavailable', detail: `GitHub answered ${rel.status} for release "${tag}" in ${repo}` };
+    if (rel.status !== 200) return { ok: false, reason: 'unavailable', detail: `GitHub answered ${rel.status} for release "${tag}" in ${/^[\w.-]+\/[\w.-]+$/.test(repo) ? repo : "(GITHUB_REPO is not written as owner/repo)"}` };
     const name = `${PRODUCTS[app].asset}-${version}.zip`;
     const asset = ((await rel.json()).assets || []).find((a) => a.name === name);
     if (!asset) return { ok: false, reason: 'unavailable', detail: `${name} is not attached to release "${tag}"` };
