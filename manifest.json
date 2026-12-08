@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "launcher": {
+    "version": "1.0.0"
+  },
+  "apps": {
+    "tweaks": {
+      "version": "1.1.0",
+      "size_mb": 17.2,
+      "sha256": "eea18b08efe1af884d91ecebf3cee8184e9eb3ed85cd4487c1b6173d85060808"
+    },
+    "tool": {
+      "version": "3.4.0",
+      "size_mb": 17.1,
+      "sha256": "99dc145f38002e6e9333e1c5763964c923c9efa13b2534b21a4746cf48110444"
+    },
+    "zd": {
+      "version": "2.1.0",
+      "size_mb": 12.8,
+      "sha256": "74bc45c518352275e2285cc4dd09c72c1f596dda83f1c77b3c05ba6a90c3a686"
+    },
+    "debloat": {
+      "version": "1.2.0",
+      "size_mb": 12.8,
+      "sha256": "bcc91e87d10c10feeaf69da9accdbdb28720ae2903ef508a11f82d41ce606490"
+    },
+    "reg": {
+      "version": "1.1.0",
+      "size_mb": 12.8,
+      "sha256": "b18685b2fcf2c24b5e417a2b10b1f4ed2d347e48113b02fd8c59b2e8a6913fa5"
+    },
+    "trial": {
+      "version": "1.0.0",
+      "size_mb": 11.6,
+      "sha256": "acd8250f4378020b91ca856c2345e09d9cb9e4bae5c62e4aaa600d643d3f9516",
+      "url": "https://drobtweaks.com/DROB-Trial.zip"
+    }
+  }
+}
