@@ -32,6 +32,7 @@ const PRODUCTS = {
   zd:      { prefix: 'DZD',  path: 'keys_zd',      salt: 'zd', asset: 'DROB-ZD' },
   debloat: { prefix: 'DDB',  path: 'keys_debloat', salt: 'db', asset: 'DROB-DEBLOAT' },
   reg:     { prefix: 'DRG',  path: 'keys_reg',     salt: 'rg', asset: 'DROB-REG' },
+  boost:   { prefix: 'DBS',  path: 'keys_boost',   salt: 'bs', asset: 'DROB-BOOST' },   // Discord server boosters; the key runs out (admin panel: months)
 };
 const OWNER = { prefix: 'OWNER', path: 'keys_owner', salt: 'ow' };
 
@@ -167,6 +168,9 @@ function limited(ip) {
   return recent.length > (Number(process.env.RATE_LIMIT) || 40);
 }
 
+// When the key runs out (ISO text) or null. Owner keys and keys with no end date answer null. Apps show "days left" from it.
+const endOf = (v) => (v && !v.owner && v.rec && v.rec.expires ? String(v.rec.expires) : null);
+
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, reason: 'method' }); }
@@ -184,18 +188,18 @@ async function handler(req, res) {
   const v = await verify(b.key, b.pc, action !== 'check' && action !== 'session', want);
   if (!v.ok) return res.status(200).json({ ok: false, reason: v.reason, app: null, owner: false });
   if (forApp) {
-    if (action === 'session') return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner });
+    if (action === 'session') return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, expires: endOf(v) });
     const l = await recordLogin(v);
     if (!l.ok) return res.status(200).json({ ok: false, reason: l.reason, app: v.app, owner: v.owner });
-    return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, name: displayName(v.rec) });
+    return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, name: displayName(v.rec), expires: endOf(v) });
   }
-  if (action !== 'download') return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner });
+  if (action !== 'download') return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, expires: endOf(v) });
 
   const app = String(b.app || '');
   if (!PRODUCTS[app] || !(v.owner || v.app === app)) return res.status(200).json({ ok: false, reason: 'invalid', app: v.app, owner: v.owner });
   const d = await downloadLink(app, b.version);
   if (!d.ok) return res.status(200).json({ ok: false, reason: d.reason, app: v.app, owner: v.owner, ...(v.owner && d.detail ? { detail: d.detail } : {}) });   // the reason is shown to owner keys only
-  return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, url: d.url });
+  return res.status(200).json({ ok: true, reason: null, app: v.app, owner: v.owner, url: d.url, expires: endOf(v) });
 }
 
 module.exports = handler;
