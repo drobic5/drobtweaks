@@ -164,7 +164,7 @@ COMMON_FAQ = [
 ]
 HOME_FAQ = [
  COMMON_FAQ[0], COMMON_FAQ[1], COMMON_FAQ[2], COMMON_FAQ[3],
- ("What does the free trial include?", "16 safe tweaks for mouse, keyboard, privacy and Windows speed, plus a temp-file cleaner. It needs no key and no admin rights, and it shows promos for the full apps."),
+ ("What does the free trial include?", "16 safe tweaks for mouse, keyboard, privacy and Windows speed, plus a temp-file cleaner. It needs no key and no admin rights, and it shows promos for the full apps. You install it with the free DROB Launcher, and the trial page shows every step."),
  COMMON_FAQ[4],
  ("Which app should I buy?", "Not sure? Use the chat button at the bottom right. In short: DROBTWEAKS has everything, DROB ZD is for input delay, DROB TOOL for GPU and ping, DROB DEBLOAT for background noise, and DROB REG if you want to read every registry change."),
  ("Can I talk to someone before I buy?", "Yes. Ask in the Discord, or use the chat button to find the right app."),
@@ -295,8 +295,9 @@ def sec_head(tag, title, lead=None):
 CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 
 # ------------------------------------------------------------------ home
-def nav(home):
+def nav(home, cur_page=""):
     a = "" if home else "/"
+    cur = ' class="on" aria-current="page"' if cur_page == "promote" else ""
     return f"""<header id="nav"><div class="nav-in">
   <a class="logo" href="/" aria-label="DROBtweaks home"><span class="wm"><b>DROB</b><i>tweaks</i></span></a>
   <nav class="pill" aria-label="Main">
@@ -305,6 +306,7 @@ def nav(home):
     <a href="{a}#lab" data-sec="lab"><i class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></i><span>Frame time</span></a>
     <a href="{a}#reviews" data-sec="reviews"><i class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg></i><span>Reviews</span></a>
     <a href="{a}#faq" data-sec="faq"><i class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 015 .9c0 1.7-2.5 2.2-2.5 3.6M12 17.2v.1"/></svg></i><span>FAQ</span></a>
+    <a href="/promote"{cur}><i class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg></i><span>Promote</span></a>
     <a data-discord href="#"><i class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.5A8 8 0 1121 12z"/></svg></i><span>Discord</span></a>
   </nav>
   <div class="nav-r"><a class="btn btn-ghost" data-open-trial href="#">Try free</a><a class="btn btn-w" href="{a}#apps">Get DROBTWEAKS</a></div>
@@ -339,7 +341,7 @@ def home():
              f'<div class="pc-body"><span class="tagc"><i></i>Free</span><h3>DROB Trial</h3><div class="price"><b>$0</b><small>No key needed</small></div>'
              f'<p>16 safe tweaks for mouse, keyboard, privacy and Windows speed, in the same look as the paid apps. It shows promos for the full apps, which keeps it free.</p>'
              f'<ul class="check2"><li>No key, no login</li><li>No admin rights</li><li>Every change undoable</li><li>Temp-file cleaner</li></ul>'
-             f'<div class="pc-act"><button class="btn btn-ghost" type="button" data-open-trial>Watch it</button><button class="btn btn-solid" type="button" data-open-trial>Download free</button></div></div></article>')
+             f'<div class="pc-act"><button class="btn btn-ghost" type="button" data-open-trial>Watch it</button><a class="btn btn-solid" href="/trial">Download free</a></div></div></article>')
     dots = "".join(f'<i style="background:{P[k]["color"]}"></i>' for k in ORDER)
     steps = [("layers", "Choose your app", "Pick the level of tuning that fits your PC. Not sure which? The chat button helps.", f'<span class="mini"><span class="dd">{dots}</span>5 apps</span>'),
              ("download", "Download and activate", "Your key and download arrive after checkout. Anything missing, open a ticket in the Discord.", f'<span class="mini">{svg("key")}Key and download</span>'),
@@ -513,7 +515,7 @@ def promote():
              "Apply to the paid DROBTWEAKS creator program and make content with the DROB Windows tweaking apps.", "/promote")
     look = checks(["Original gaming or PC content", "A real, active audience", "Honest results from your own PC", "You post regularly"])
     h += f"""<body>
-{nav(False)}
+{nav(False, "promote")}
 <div class="amb" aria-hidden="true"></div>
 <main>
 <section class="sect first promo-page"><div class="wrap pg">
@@ -537,6 +539,67 @@ def promote():
 </main>
 """
     h += footer() + scripts()
+    return h
+
+
+# ------------------------------------------------------------------ free trial page (written guide, download unlocks after every step is read)
+TRIAL_STEPS = [
+ ("What you are downloading",
+  "You download the <b>DROB Launcher</b>, not the trial itself. The launcher installs DROB Trial for you and keeps it up to date. The launcher is free and the trial needs no key."),
+ ("If Chrome or Windows shows a warning",
+  "The launcher is new, so Chrome may say the file is <b>not commonly downloaded</b> and Windows may show <b>Windows protected your PC</b>. That usually means few people have downloaded it yet. In Chrome, open your downloads and choose <b>Keep</b>. In Windows, press <b>More info</b>, then <b>Run anyway</b>. Keep your antivirus on, and only download from this page. If your antivirus blocks the file, open a ticket in the Discord."),
+ ("Open the launcher",
+  "Double-click <b>DROBLauncher.exe</b>. When it asks you to activate a license, press <b>Continue without a key</b>. The trial is free, so you do not need one."),
+ ("Install DROB Trial",
+  "In the list on the left, pick <b>DROB TRIAL</b>, then press <b>Install</b>. The launcher downloads it, checks that the file is intact and unpacks it. This takes about a minute."),
+ ("Launch it",
+  "Press <b>Launch</b>. Press <b>Free pack</b> to turn on all 16 safe tweaks, or switch them on one at a time. Every switch can be turned off again, and <b>Applied and Undo</b> puts everything back exactly as it was."),
+ ("About the promos",
+  "The trial shows promos for the full apps. That is what keeps it free. Every promo opens drobtweaks.com. If you want more tweaks later, the full apps are on the home page, and you can ask anything in the Discord."),
+]
+
+def trial():
+    h = head("Download the free trial | DROBTWEAKS",
+             "Install the free DROB Trial in a few steps: download the DROB Launcher, open it and install DROB Trial. No key, no login.", "/trial", "/media/trial.jpg")
+    n = len(TRIAL_STEPS)
+    lock = '<svg class="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/></svg>'
+    dl = svg("download").replace('<svg ', '<svg class="ic-dl" ', 1)
+    def btn(extra=""):
+        return (f'<a class="btn btn-pink dl" data-dl role="button" aria-disabled="true" tabindex="0"{extra}>'
+                f'{lock}{dl}<span data-dl-t>Read all {n} steps to download</span></a>')
+    steps = "".join(
+        f'<li data-rv style="--d:{0.04 * i:.2f}s"><article class="tstep" data-tstep><span class="tn" aria-hidden="true"><i>{i + 1}</i>{CHECK_SVG}</span>'
+        f'<div class="tb"><h2>{t}</h2><p>{p}</p></div></article></li>'
+        for i, (t, p) in enumerate(TRIAL_STEPS))
+    h += f"""<body class="trial-page">
+{nav(False)}
+<div class="amb" aria-hidden="true"></div>
+<main>
+<section class="sect first promo-page"><div class="wrap pg">
+  <aside class="pg-side">
+    <span class="tag" data-rv style="--pr:255,79,163"><i></i>Free trial</span>
+    <h1 data-rv style="--d:.05s">Download the free trial.</h1>
+    <p class="lead" data-rv style="--d:.1s">The trial installs through the DROB Launcher. Read the {n} steps. The download unlocks when you have read them all.</p>
+    <div class="tprog" data-rv style="--d:.14s" data-tprog>
+      <div class="tprog-top"><span><b data-count>0</b> of {n} steps read</span><span class="tprog-state" data-state>Locked</span></div>
+      <div class="tprog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{n}" aria-valuenow="0" data-bar><i data-fill></i></div>
+      {btn()}
+      <p class="tprog-note">Downloads DROBLauncher.exe, the app that installs the trial. Windows only, no key, no login. <span class="sr" aria-live="polite" data-live></span></p>
+    </div>
+  </aside>
+  <div class="pg-main">
+    <ol class="tsteps">{steps}</ol>
+    <div class="tend" data-rv="pop">
+      <h2>That is everything.</h2>
+      <p>Ready? Download the launcher, then follow the steps you just read. Stuck anywhere? Open a ticket in the <a data-discord href="#">Discord</a>.</p>
+      {btn()}
+      <noscript><p class="tnojs">Your browser has scripts turned off, so the button stays locked. <a href="/DROBLauncher.exe">Download the launcher</a> after you read the steps above.</p></noscript>
+    </div>
+  </div>
+</div></section>
+</main>
+"""
+    h += footer() + scripts().replace("</body>", '<script src="/assets/js/trial.js"></script>\n</body>')
     return h
 
 
@@ -620,4 +683,5 @@ if __name__ == "__main__":
     for k in ORDER:
         open(os.path.join(ROOT, "products", P[k]["slug"] + ".html"), "w", encoding="utf-8").write(product(k))
     open(os.path.join(ROOT, "promote.html"), "w", encoding="utf-8").write(promote())
-    print("built index.html, promote.html and", len(ORDER), "product pages")
+    open(os.path.join(ROOT, "trial.html"), "w", encoding="utf-8").write(trial())
+    print("built index.html, promote.html, trial.html and", len(ORDER), "product pages")

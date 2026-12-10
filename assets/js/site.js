@@ -14,7 +14,7 @@
   $$('[data-price]').forEach(function (e) { var p = S.products[e.getAttribute('data-price')]; if (p) e.textContent = money(p.price); });
   $$('[data-buy]').forEach(function (e) { var p = S.products[e.getAttribute('data-buy')]; if (p) { e.href = p.buy; e.target = '_blank'; e.rel = 'noopener'; } });
   $$('[data-discord]').forEach(function (e) { e.href = S.discord; e.target = '_blank'; e.rel = 'noopener'; });
-  $$('[data-trial]').forEach(function (e) { e.href = S.trialFile; e.setAttribute('download', ''); });
+  $$('[data-trial]').forEach(function (e) { e.href = S.trialPage || '/trial'; e.removeAttribute('download'); });
 
   /* ---------------- effects stay on for everyone (only ?lite=1 turns them down) ---------------- */
   var q = location.search;
@@ -300,11 +300,11 @@
     ov.innerHTML = '<div class="modal"><button class="mx" type="button" aria-label="Close">&times;</button>' +
       '<div class="vframe"><img src="/media/trial.webp" alt="" width="1600" height="900"><video muted loop playsinline preload="none" aria-label="DROB Trial preview"></video></div>' +
       '<div class="mbody"><div><h3 id="trTitle">Free. Free. Free.</h3><p>DROB Trial turns on 16 safe tweaks for mouse, keyboard, privacy and Windows speed. No key, no login, no admin rights, and every change undoes.</p></div>' +
-      '<div class="mcta"><a class="btn btn-pink" data-trial href="#" download>Download free</a><a class="btn btn-line" href="/#apps" data-close>See the full apps</a></div>' +
-      '<div class="mfine">Windows. Extract the zip and follow START_HERE. The trial shows promos for the full apps, which is what keeps it free.</div></div></div>';
+      '<div class="mcta"><a class="btn btn-pink" data-trial href="/trial">Download free</a><a class="btn btn-line" href="/#apps" data-close>See the full apps</a></div>' +
+      '<div class="mfine">Windows. You install it with the free DROB Launcher, and the next page shows every step. The trial shows promos for the full apps, which is what keeps it free.</div></div></div>';
     doc.body.appendChild(ov);
     ovVideo = $('video', ov); bindPlaying(ovVideo);
-    $('[data-trial]', ov).href = S.trialFile;
+    $('[data-trial]', ov).href = S.trialPage || '/trial';
     $('.mx', ov).addEventListener('click', closeTrial);
     ov.addEventListener('click', function (e) { if (e.target === ov) closeTrial(); });
     $$('[data-close]', ov).forEach(function (a) { a.addEventListener('click', function () { closeTrial(); }); });

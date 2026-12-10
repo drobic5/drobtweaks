@@ -8,7 +8,12 @@
 window.SITE = {
   currency: '$',
   discord: 'https://discord.gg/cnYkBG5Duy',
-  trialFile: '/DROB-Trial.zip',
+  /* Free trial. The trial installs through the DROB Launcher, so the trial page (/trial) shows a written guide and its
+     download button unlocks only after every step was read. That button downloads launcherFile.
+     Put DROBLauncher.exe in the site root (same folder as index.html), or paste any direct link here (for example a GitHub release file). */
+  trialPage: '/trial',
+  launcherFile: '/DROBLauncher.exe',
+  trialReadFirst: true,   /* true = the download button on /trial unlocks only after every step was read. false = unlocked right away. */
 
   /* Creator applications ("Promote our tweaks").
      open: true  = the home block links to /promote and the application form appears (current setting).
