@@ -29,6 +29,11 @@
       "size_mb": 12.8,
       "sha256": "b18685b2fcf2c24b5e417a2b10b1f4ed2d347e48113b02fd8c59b2e8a6913fa5"
     },
+    "boost": {
+      "version": "1.0.0",
+      "size_mb": 12.9,
+      "sha256": "5361c6ed7715085f709c4dbac43a8965fe39e71ffdda1f14a89ee773e1fcd7e9"
+    },
     "trial": {
       "version": "1.0.0",
       "size_mb": 11.6,
