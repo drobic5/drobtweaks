@@ -12,7 +12,7 @@ window.SITE = {
      download button unlocks only after every step was read. That button downloads launcherFile.
      Put DROBLauncher.exe in the site root (same folder as index.html), or paste any direct link here (for example a GitHub release file). */
   trialPage: '/trial',
-  launcherFile: '/DROBLauncher.exe',
+    launcherFile: 'https://github.com/drobic5/drobtweaks/releases/download/V1/DROBLauncher.exe',
   trialReadFirst: true,   /* true = the download button on /trial unlocks only after every step was read. false = unlocked right away. */
 
   /* Creator applications ("Promote our tweaks").
